@@ -147,6 +147,16 @@ footer{border-radius:22px 22px 0 0}
 .leaflet-control-attribution{border-radius:10px 0 0 0}
 /* computador: mapa mais alto */
 @media(min-width:1101px){main{flex:none;height:max(860px,calc(100vh - 90px))}}
+/* privacidade: aviso de aceite */
+#cookies{position:fixed;left:12px;right:12px;bottom:12px;z-index:10001;background:var(--navy);color:#fff;border-radius:18px;
+  padding:12px 16px;display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#cookies[hidden]{display:none}
+#cookies p{margin:0;font-size:12px;line-height:1.4;max-width:560px}
+#cookies a{color:var(--amar);font-weight:600}
+#cookies .btn{background:var(--amar);color:var(--navy);box-shadow:none;border-color:var(--amar)}
+#cookies.chama{outline:3px solid var(--verm)}
+#gate .box{margin:auto}
+#gate small a{color:var(--navy);font-weight:600}
 </style>
 </head>
 <body>
@@ -158,8 +168,13 @@ footer{border-radius:22px 22px 0 0}
     <input id="gate-zap" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(21) 90000-0000" maxlength="15">
     <div class="erro" id="gate-erro" role="alert"></div>
     <button class="btn" type="submit">Prosseguir</button>
-    <small>Ao prosseguir, você concorda em receber novidades do MiniGuia FITCAN pelo WhatsApp.</small>
+    <small>Seu número será usado apenas para contato promocional do FITCAN e do Mini Guia. Não é vendido nem compartilhado para publicidade de terceiros. <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a></small>
   </form>
+</div>
+
+<div id="cookies" role="region" aria-label="Aviso de cookies e dados" hidden>
+  <p>Usamos o armazenamento do seu navegador e guardamos o WhatsApp informado para contato promocional. <a href="privacidade.html" target="_blank" rel="noopener">Saiba mais</a></p>
+  <button class="btn" id="aceitar" type="button">Aceitar cookies e uso de dados</button>
 </div>
 
 <header>
@@ -207,7 +222,7 @@ footer{border-radius:22px 22px 0 0}
 <div class="topo-wrap"><button class="btn az" id="topo" type="button">↑ Voltar ao topo</button></div>
 
 <div id="lb"><img alt=""><p></p></div>
-<footer>Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ·
+<footer><a href="privacidade.html">Privacidade e dados</a> · Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> ·
   Fotos de rua © colaboradores do <a href="https://www.mapillary.com">Mapillary</a> (CC BY-SA 4.0)</footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -473,6 +488,15 @@ $('#topo').onclick = () => {
 // ---- tela inicial: captacao de WhatsApp
 const LEAD_KEY='fitcan-lead-v1';
 const gate=$('#gate'), gz=$('#gate-zap');
+// ---- aceite de cookies e uso de dados
+const ACEITE_KEY='fitcan-aceite-v1', aviso=$('#cookies');
+let aceitou=false; try{ aceitou=!!localStorage.getItem(ACEITE_KEY); }catch(e){}
+const ajustaGate = () => { gate.style.paddingBottom = aviso.hidden ? '' : (aviso.offsetHeight+24)+'px'; };
+aviso.hidden=aceitou; ajustaGate(); window.addEventListener('resize', ajustaGate);
+$('#aceitar').onclick = () => {
+  aceitou=true; try{ localStorage.setItem(ACEITE_KEY, new Date().toISOString()); }catch(e){}
+  aviso.hidden=true; ajustaGate(); $('#gate-erro').textContent='';
+};
 let jaTem=false; try{ jaTem=!!localStorage.getItem(LEAD_KEY); }catch(e){}
 function fechaGate(){ gate.style.display='none'; setTimeout(()=>map.invalidateSize(),50); }
 if(jaTem) fechaGate(); else setTimeout(()=>gz.focus(),100);
@@ -485,6 +509,7 @@ $('#gate-form').onsubmit = async e => {
   e.preventDefault();
   const n=gz.value.replace(/\D/g,'');
   if(!(n.length===11 && n[2]==='9')){ $('#gate-erro').textContent='Digite um WhatsApp válido com DDD.'; return; }
+  if(!aceitou){ $('#gate-erro').textContent='Para continuar, aceite o uso de cookies e dados no aviso abaixo.'; aviso.classList.add('chama'); return; }
   const lead={whatsapp:'55'+n, data:new Date().toISOString()};
   try{ localStorage.setItem(LEAD_KEY, JSON.stringify(lead)); }catch(e){}
   // envio para a planilha sem segurar o visitante (no-cors: o Google Apps Script não aceita preflight)
